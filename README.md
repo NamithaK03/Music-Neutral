@@ -1,4 +1,4 @@
-# Neutral relabeling under uncertain emotion: code and results
+# Neutral relabeling under uncertain emotion
 
 This repository contains the code, frozen protocols, saved results and figure and table generators for a study of a common rule in emotion-aware music recommendation. The rule replaces a low-confidence emotion prediction with *Neutral*.
 
