@@ -64,15 +64,22 @@ def no_minor_y(ax):
 
 
 def save(fig, name):
-    """Write a vector PDF, then re-embed fonts with Ghostscript as standard subsets."""
+    """Write a vector PDF in which every glyph (text, Greek letters, math) is converted to outlines.
+
+    The figure is first written as SVG with ``svg.fonttype='path'`` and then converted to PDF with
+    CairoSVG, so no font is embedded and no viewer, converter or production system can drop or
+    substitute a symbol. Falls back to a normal PDF if CairoSVG is unavailable."""
     pdf = OUT / f'{name}.pdf'
-    fig.savefig(pdf, bbox_inches='tight', pad_inches=0.02)
+    try:
+        import cairosvg
+        svg = Path(tempfile.mkstemp(suffix='.svg')[1])
+        with plt.rc_context({'svg.fonttype': 'path'}):
+            fig.savefig(svg, format='svg', bbox_inches='tight', pad_inches=0.02)
+        cairosvg.svg2pdf(url=str(svg), write_to=str(pdf))
+        svg.unlink()
+    except ImportError:
+        fig.savefig(pdf, bbox_inches='tight', pad_inches=0.02)
     plt.close(fig)
-    if shutil.which('gs'):
-        tmp = Path(tempfile.mkstemp(suffix='.pdf')[1])
-        subprocess.run(['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.5',
-                        '-dEmbedAllFonts=true', '-dSubsetFonts=true', f'-sOutputFile={tmp}', str(pdf)], check=True)
-        shutil.move(tmp, pdf)
 
 
 def bars(ax, x, v, sd=None, colors=None, width=0.6, horizontal=False, log=False):
@@ -130,20 +137,22 @@ meld = R('meld_checkpoint_complete_train.json')['metrics']
 def meld_conflict():
     test = meld['test']['mapped_four_class_subset']
     fu, cs = test['fusion_and_conflicts']['fusion'], test['fusion_and_conflicts']['conflict_subset']
-    names = ['Text only', 'Speech only', 'Prob. average', 'Fixed fusion', 'Fixed + fallback']
+    names = ['Text only', 'Speech only', 'Probability average', 'Fixed fusion', 'Fixed fusion + fallback']
     f1 = [test['text']['raw']['macro_f1'], test['speech']['raw']['macro_f1'], fu['naive']['macro_f1'],
           fu['confidence_aware']['macro_f1'], fu['confidence_aware_fallback']['macro_f1']]
     ca = [cs['text_accuracy'], cs['speech_accuracy'], fu['naive']['conflict_accuracy'],
           fu['confidence_aware']['conflict_accuracy'], fu['confidence_aware_fallback']['conflict_accuracy']]
-    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.15))
-    for ax, vals, ylabel, letter in ((axes[0], f1, f'Macro-F1 (all, $n$ = {test["sample_count"]:,})', 'a'),
-                                     (axes[1], ca, f'Accuracy (conflicts, $n$ = {cs["count"]})', 'b')):
-        bars(ax, np.arange(5), vals, colors=[BLUE, SKY, GREEN, ORANGE, RED])
-        ax.set_xticks(np.arange(5)); ax.set_xticklabels(names, rotation=30, ha='right', rotation_mode='anchor')
-        no_minor_x(ax); ax.tick_params(axis='x', which='both', top=False)
-        ax.set_ylim(0, 0.7); ax.set_xlim(-0.6, 4.6); ax.set_ylabel(ylabel); panel(ax, letter, x=0.97, ha='right')
-        finish_gradients(ax, ax._gradient_bars)
-    fig.tight_layout(w_pad=2.0); save(fig, 'meld_conflict')
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.0), sharey=True)
+    yy = np.arange(5)[::-1]
+    for ax, vals, xlabel, letter in ((axes[0], f1, f'Macro-F1 (all utterances, $n$ = {test["sample_count"]:,})', 'a'),
+                                     (axes[1], ca, f'Accuracy (branch conflicts, $n$ = {cs["count"]})', 'b')):
+        bars(ax, yy, vals, colors=[BLUE, SKY, GREEN, ORANGE, RED], horizontal=True, width=0.62)
+        for y, v in zip(yy, vals):
+            ax.text(v + 0.012, y, f'{v:.3f}', va='center', ha='left', fontsize=7)
+        ax.set_yticks(yy); ax.set_yticklabels(names); no_minor_y(ax); ax.tick_params(axis='y', which='both', right=False)
+        ax.set_xlim(0, 0.72); ax.set_ylim(-0.6, 4.6); ax.set_xlabel(xlabel); panel(ax, letter, x=0.97, y=0.13, ha='right')
+        finish_gradients(ax, ax._gradient_bars, horizontal=True)
+    fig.tight_layout(w_pad=1.2); save(fig, 'meld_conflict')
 
 
 def threshold_sensitivity():
@@ -156,12 +165,15 @@ def threshold_sensitivity():
         axes[1].plot(ts, [r['fallback_rate'] for r in rows], ls, marker=mk, color=col, label=lab)
     tx = meld['test']['mapped_four_class_subset']['text']['raw']['macro_f1']
     axes[0].axhline(tx, color=BLUE, lw=1.0, ls='-.', label='Text only (test)')
-    axes[0].set_ylim(0, 0.6); axes[0].set_ylabel('Four-class macro-F1')
+    for ax in axes:
+        ax.axvspan(0.6, 0.83, color='0.88', lw=0, zorder=0)
+    axes[0].text(0.715, 0.36, 'every emitted\nlabel is Neutral', ha='center', va='center', fontsize=7, style='italic')
+    axes[0].set_ylim(0, 0.92); axes[0].set_ylabel('Four-class macro-F1')
     axes[1].set_ylim(0, 1.05); axes[1].set_ylabel('Fallback rate')
     for ax, letter in zip(axes, 'ab'):
         ax.set_xlabel(r'Fallback threshold $\tau$'); ax.set_xticks([.4, .5, .6, .7, .8]); ax.set_xlim(0.37, 0.83)
         panel(ax, letter)
-    axes[0].legend(loc='lower left', bbox_to_anchor=(0.3, 0.40)); axes[1].legend(loc='lower right')
+    axes[0].legend(loc='upper right', fontsize=7, framealpha=1); axes[1].legend(loc='lower right', fontsize=7)
     fig.tight_layout(w_pad=2); save(fig, 'threshold_sensitivity')
 
 
@@ -224,13 +236,15 @@ def confidence_policies():
         for j, noise in enumerate(('low', 'high', 'asymmetric')):
             ax = axes[i, j]
             for fusion in ('text', 'rescaled'):
-                for bandit, ls, mk in ((False, '-', 'o'), (True, '--', 's')):
+                for bandit, mk in ((False, 'o'), (True, 's')):
                     vals = [[r['metrics']['ndcg_at_10'] for r in runs if (r['noise'], r['preference_sd'], r['fusion'], r['bandit'], r['handling'])
                              == (noise, pref, fusion, bandit, h)] for h in pol]
                     m = [np.mean(v) for v in vals]; se = [np.std(v, ddof=1) / np.sqrt(len(v)) for v in vals]
-                    off = (-0.09 if fusion == 'text' else 0.09) + (0.0 if not bandit else 0.03)
-                    ax.errorbar(np.arange(4) + off, m, yerr=se, fmt=ls, marker=mk, color=RULE[fusion],
-                                mfc=RULE[fusion], lw=0.9, ms=3.6, elinewidth=0.6, capsize=1.5, capthick=0.6)
+                    off = {('text', False): -0.24, ('text', True): -0.08, ('rescaled', False): 0.08, ('rescaled', True): 0.24}[fusion, bandit]
+                    ax.errorbar(np.arange(4) + off, m, yerr=se, fmt=mk, color=RULE[fusion],
+                                mfc=RULE[fusion] if not bandit else 'white', ms=3.6, elinewidth=0.6, capsize=1.5, capthick=0.6)
+            for xb in (0.5, 1.5, 2.5):
+                ax.axvline(xb, color='0.8', lw=0.4)
             ax.set_xticks(range(4)); ax.set_xticklabels(['U', 'R', 'A', 'W']); no_minor_x(ax); ax.set_xlim(-0.4, 3.4)
             if i == 0:
                 ax.set_title({'low': r'Low noise ($\sigma=0.5$)', 'high': r'High noise ($\sigma=1.5$)',
@@ -244,12 +258,12 @@ def confidence_policies():
                 ax.set_xlabel('Policy')
         lo = min(a.get_ylim()[0] for a in axes[i]); hi = max(a.get_ylim()[1] for a in axes[i])
         for a in axes[i]:
-            a.set_ylim(lo - 0.03 * (hi - lo), hi + 0.24 * (hi - lo))
+            a.set_ylim(lo - 0.03 * (hi - lo), hi + 0.40 * (hi - lo))
         for a in axes[i][1:]:
             a.tick_params(labelleft=False)
-    h = [Line2D([], [], color=BLUE, lw=1), Line2D([], [], color=RED, lw=1),
-         Line2D([], [], color=K, ls='-', marker='o'), Line2D([], [], color=K, ls='--', marker='s')]
-    fig.legend(h, ['Text-only', 'Rescaled fusion', 'Deterministic', 'LinUCB'], loc='lower center', ncol=4,
+    h = [Line2D([], [], color=BLUE, ls='', marker='o'), Line2D([], [], color=RED, ls='', marker='o'),
+         Line2D([], [], color=K, ls='', marker='o'), Line2D([], [], color=K, ls='', marker='s', mfc='white')]
+    fig.legend(h, ['Text-only', 'Rescaled fusion', 'Deterministic (filled)', 'LinUCB (open)'], loc='lower center', ncol=4,
                bbox_to_anchor=(0.53, -0.005), frameon=False)
     fig.tight_layout(rect=(0, 0.05, 1, 1), h_pad=0.4, w_pad=0.4); save(fig, 'confidence_policies')
 
@@ -268,7 +282,7 @@ def decomposition():
     series = [(r'$W-R$ (prespecified)', BLUE, 'o', BLUE, -0.25, lambda c: pre[c]),
               (r'$U-R$ (exploratory)', RED, 's', RED, 0.0, lambda c: get(*c, 'ungated', 'relabel')),
               (r'$W-U$ (exploratory)', GREEN, 'D', GREEN, 0.25, lambda c: get(*c, 'downweight', 'ungated'))]
-    fig, ax = plt.subplots(figsize=(FULL, 3.9))
+    fig, ax = plt.subplots(figsize=(FULL, 4.1))
     y = np.arange(len(cells))[::-1].astype(float)
     for label, color, mk, mfc, off, fn in series:
         m = np.array([fn(c)[0] for c in cells]); ci = np.array([fn(c)[1] for c in cells])
@@ -281,8 +295,8 @@ def decomposition():
     no_minor_y(ax); ax.tick_params(axis='y', which='both', right=False)
     ax.set_ylim(-0.6, 11.6)
     ax.set_xlabel(r'Paired difference in mean NDCG@10 (95% bootstrap CI)')
-    ax.legend(loc='lower right')
-    fig.tight_layout(); save(fig, 'decomposition_forest')
+    fig.legend(*ax.get_legend_handles_labels(), loc='lower center', ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.005))
+    fig.tight_layout(rect=(0, 0.05, 1, 1)); save(fig, 'decomposition_forest')
 
 
 # ---------------------------------------------------------------- listening log
