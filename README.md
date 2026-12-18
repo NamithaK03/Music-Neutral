@@ -18,23 +18,24 @@ sonar/                    Python package: metrics, fusion rules, recommender, Li
                           controlled-study generator, MELD/DEAM/Last.fm evaluation
 experiments/              Study scripts (controlled study v2, MELD and synthetic
                           substitution-condition analyses, listening-log study,
-                          logged literature search)
-tests/                    Unit tests (28)
+                          extended analyses, RoBERTa training on MELD)
+tests/                    Unit tests
 results/                  All saved run-level results (JSON/CSV/NPZ)
 protocol_archive/         Protocols and sources archived before execution, with
                           SHA-256 manifests and commit timestamps; the Git history of
                           the frozen amendment (commit d53bc1d1) is kept as
                           frozen_amendment_1_git_history.bundle
-literature_search/        Raw database-search responses, screening output and status
 *_PROTOCOL*.md            Study protocols (hashed; do not edit)
 *_RESULTS.md              Readable result reports generated from results/
-VALIDATION_*.md, INTERPRETATION_REVISION_*.md
-                          Validation notes and post-result scope corrections
 make_paper_tables.py      Writes LaTeX table rows to tables/ from results/
 make_supplement.py        Writes the supplementary report (Document S1) to supplement/ from results/
 make_publication_figures.py
                           Writes vector PDF figures to figures/ from results/
-verify_revision_results.py
+make_extended_figures.py, make_extended_tables.py
+                          Figures and table rows of the extended analyses
+demo/                     Demonstration script and its recording (Video S1)
+EXTENDED_ANALYSES.md      Scripts, outputs and commands of the extended analyses
+verify_results.py
                           Read-only integrity checks on saved results and archive hashes
 ```
 
@@ -46,14 +47,14 @@ Python 3.10 or later. The controlled study was originally executed with Python 3
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[meld-study,recommendation-study,figures]"
-pip install -r requirements-revision.txt
+pip install -r requirements.txt
 ```
 
 ## Quick verification (no external data needed)
 
 ```bash
 python -m unittest discover -s tests -v
-python verify_revision_results.py
+python verify_results.py
 ```
 
 To inspect the archived commit of the frozen amendment:
@@ -63,7 +64,7 @@ git clone protocol_archive/frozen_amendment_1_git_history.bundle /tmp/frozen_ame
 git -C /tmp/frozen_amendment_1 log
 ```
 
-`verify_revision_results.py` reads the saved outputs only. It checks the following:
+`verify_results.py` reads the saved outputs only. It checks the following:
 
 - the 96 core conditions and the 1,200 threshold-sweep rows;
 - that the original relabel runs match;
@@ -78,6 +79,8 @@ python experiments/synthetic_substitution_condition.py # replay of frozen synthe
 python make_paper_tables.py
 python make_publication_figures.py
 python make_supplement.py
+python make_extended_figures.py
+python make_extended_tables.py
 python report_controlled_v2.py                         # regenerates CONTROLLED_V2_RESULTS.md and CSVs
 ```
 
@@ -114,7 +117,6 @@ For the listening-log study, place the archive at `../recovered_study/data/nowpl
 - The controlled study is fully synthetic. Seeds are replicate simulations, not independent listeners. All intervals are pointwise and unadjusted.
 - The deterministic abstention arm is uninformative by construction: every track receives the same emotion-free score.
 - The listening-log study is a documented feasibility limit. Only 965 of 90,992 test events qualify, and 99.4% of them carry the happy proxy.
-- The literature search is incomplete. Database access errors are recorded in `literature_search/SEARCH_STATUS.md`.
 
 ## Data and privacy
 

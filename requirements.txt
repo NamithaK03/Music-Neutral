@@ -1,0 +1,12 @@
+# Core study, analyses, tables and figures
+numpy>=1.26
+scipy>=1.10
+pandas>=2.0
+scikit-learn>=1.5
+h5py>=3.10
+matplotlib>=3.7
+cairosvg>=2.7        # optional: converts figure text to outlines
+
+# Only for experiments/roberta_meld_train.py and experiments/emoberta_meld.py (GPU)
+# torch>=2.1
+# transformers>=4.40

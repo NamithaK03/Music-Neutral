@@ -16,7 +16,7 @@ changes or reruns the prespecified main experiment.
 | `experiments/text_recognizer_analysis.py [CSV] [OUT]` | `results/roberta_analysis.json` (and `text_recognizer_analysis.json`) | Runs every MELD analysis (condition, composition, calibration, unequal costs, label mappings) on a predictions file, text-only. |
 | `demo/neutral_fallback_demo.py` | console output; `demo/neutral_fallback_demo.mp4` (2 min 38 s) | Demonstration of the pipeline on three MELD test utterances and the development-set check. |
 
-`make_publication_figures.py` was changed so that every figure is written with all glyphs (including
+`make_publication_figures.py` writes every figure with all glyphs (including
 Greek letters and mathematical symbols) converted to outlines (SVG with `svg.fonttype='path'`, then
 CairoSVG to PDF; `pip install cairosvg`), the MELD component figure uses horizontal bars, the threshold
 figure shades the region in which every emitted label is Neutral, and the policy figure uses dodged
