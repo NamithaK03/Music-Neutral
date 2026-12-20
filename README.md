@@ -28,7 +28,7 @@ protocol_archive/         Protocols and sources archived before execution, with
 *_PROTOCOL*.md            Study protocols (hashed; do not edit)
 *_RESULTS.md              Readable result reports generated from results/
 make_paper_tables.py      Writes LaTeX table rows to tables/ from results/
-make_supplement.py        Writes the supplementary report (Document S1) to supplement/ from results/
+make_supplement.py        Writes the Supplementary Materials (Tables S1-S27) to supplement/ from results/
 make_publication_figures.py
                           Writes vector PDF figures to figures/ from results/
 make_extended_figures.py, make_extended_tables.py
@@ -78,6 +78,7 @@ python experiments/meld_substitution_condition.py      # MELD substitution condi
 python experiments/synthetic_substitution_condition.py # replay of frozen synthetic inference streams
 python make_paper_tables.py
 python make_publication_figures.py
+python experiments/meld_cluster_bootstrap.py           # dialogue-bootstrap intervals for the MELD effects
 python make_supplement.py
 python make_extended_figures.py
 python make_extended_tables.py

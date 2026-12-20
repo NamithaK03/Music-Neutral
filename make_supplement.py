@@ -72,7 +72,7 @@ w(r'''\documentclass[10pt,a4paper]{article}
 {\Large\bfseries Supplementary Materials}\\[6pt]
 {\large Neutral Relabeling of Uncertain Emotion Predictions in Music Recommendation}\\[6pt]
 K. Namitha and Harinarayanan U\\[2pt]
-{\small Tables S1--S22: complete results of the controlled study, the MELD substitution analysis and the listening-log study}
+{\small Tables S1--S27: complete results of the controlled study and its replication, the generator variants, the MELD substitution analysis and the listening-log study}
 \end{center}
 \vspace{4pt}
 ''')
@@ -175,7 +175,7 @@ sw = defaultdict(list)
 for r in runs['threshold_sweep']:
     sw[(r['noise'], r['preference_sd'], r['fusion'], r['threshold'], r['handling'])].append(r['metrics'])
 w(r'\section{Main Experiment: Threshold Sweep}' + '\n')
-w('The descriptive sweep evaluates relabeling and abstention with the deterministic selector at five thresholds (1,200 runs). '
+w(r'The descriptive sweep evaluates relabeling and abstention with the deterministic selector at five thresholds (1,200 evaluations, of which the 240 at $\tau=0.6$ reuse main-experiment runs). '
   r'Table~S19 gives means across ten seeds. The fallback rate under R equals the abstention rate under A, because both apply the same threshold to the same confidence scores.' + '\n')
 w(r'\begin{longtable}{lllcccccc}')
 w(r'\caption{Threshold sweep with the deterministic selector: mean across ten seeds. NDCG: graded NDCG@10 under R and A; rate: share of inputs with $c<\tau$; Acc.: emitted-label accuracy under R; Cov.\ acc.: accuracy of predicted labels on covered inputs.}\\')
@@ -262,6 +262,93 @@ for s in srt:
     w(f'{s["noise"]:.1f} & {s["preference_sd"]:.1f} & {RULE_LABEL[s["fusion"]]} & {"LinUCB" if s["bandit"] else "deterministic"} & '
       f'{f("ndcg_at_10")} & {f("skip_rate")} & {f("fallback_rate")} & {f("emotion_accuracy")}' + r' \\')
 w(r'\end{longtable}')
+
+# ------------------------------------------------------------------ S8 exploratory and replication contrasts
+starred = lambda mean, c: f'{num(mean, 4)} {ci(*c)}' + (r'$^{\ast}$' if (c[0] > 0 or c[1] < 0) else '')
+ex = json.load(open(RES / 'controlled_v2_exploratory_contrasts.json'))['contrasts']
+w(r'\section{Exploratory Contrasts and 100-Seed Replication: All Cells}' + '\n')
+w(r'Table~S23 gives the ten-seed exploratory contrasts for both selectors; the main text tabulates only the deterministic cells (Table~16). '
+  r'Table~S24 gives the 100-seed replication behind the counts in Table~15, and Table~S25 the generator variants for both selectors and both preference SDs. '
+  r'H is the history-based fallback and B the emotion-free history ranker. An asterisk marks an interval that excludes zero; intervals are pointwise and unadjusted.' + '\n')
+w(r'{\footnotesize\setlength{\tabcolsep}{3.5pt}')
+w(r'\begin{longtable}{llllll}')
+w(r'\caption{Exploratory contrasts in graded NDCG@10 for all 24 cells (ten seeds): mean difference and percentile-bootstrap 95\% interval.}\\')
+hdr = r'\toprule Noise & Pref.\ SD & Rule & Selector & U$-$R & W$-$U \\ \midrule'
+w(hdr + r' \endfirsthead'); w(hdr + r' \endhead'); w(r'\bottomrule \endfoot')
+for n in NOISE:
+    if n != 'low':
+        w(r'\midrule')
+    for p in PREFS:
+        for f in RULES:
+            for b, bl in SEL:
+                g = lambda a, z: next(c for c in ex if (c['noise'], c['preference_sd'], c['fusion'], c['bandit'], c['left'], c['right']) == (n, p, f, b, a, z))['metrics']['ndcg_at_10']
+                x, y = g('ungated', 'relabel'), g('downweight', 'ungated')
+                w(f'{NOISE_LABEL[n]} & {p:.1f} & {RULE_LABEL[f]} & {bl} & {starred(x["mean"], x["ci95"])} & {starred(y["mean"], y["ci95"])}' + r' \\')
+w(r'\end{longtable}')
+
+
+def big(fname, settings, label, caption, cols):
+    J = json.load(open(RES / fname))['contrasts']
+    heads = {'downweight-relabel': r'W$-$R', 'ungated-relabel': r'U$-$R', 'history-relabel': r'H$-$R', 'history-ungated': r'H$-$U', 'base-ungated': r'B$-$U'}
+    w(r'{\scriptsize\setlength{\tabcolsep}{2.2pt}')
+    w(r'\begin{longtable}{llll' + 'l' * len(cols) + '}')
+    w(r'\caption{' + caption + r'}\\')
+    hdr = r'\toprule ' + label + r' & SD & Rule & Sel. & ' + ' & '.join(heads[c] for c in cols) + r' \\ \midrule'
+    w(hdr + r' \endfirsthead'); w(hdr + r' \endhead'); w(r'\bottomrule \endfoot')
+    for k, (s, sl) in enumerate(settings):
+        if k:
+            w(r'\midrule')
+        for p in PREFS:
+            for f in RULES:
+                for b, bl in SEL:
+                    cells = []
+                    for c in cols:
+                        a, z = c.split('-')
+                        r = next(x for x in J if (x['setting'], x['pref'], x['fusion'], x['bandit'], x['left'], x['right']) == (s, p, f, b, a, z))
+                        cells.append(r'\begin{tabular}[t]{@{}l@{}}' + num(r['mean'], 4) + (r'$^{\ast}$' if r['t_ci'][0] > 0 or r['t_ci'][1] < 0 else '') + r'\\[-1pt]' + ci(*r['t_ci']) + r'\end{tabular}')
+                    w(f'{sl} & {p:.1f} & {RULE_LABEL[f]} & {"det." if not b else "LinUCB"} & ' + ' & '.join(cells) + r' \\[1pt]')
+    w(r'\end{longtable}}')
+
+
+w('}')
+ALL = ['downweight-relabel', 'ungated-relabel', 'history-relabel', 'history-ungated', 'base-ungated']
+big('synthetic_extended_A.json', [(n, NOISE_LABEL[n]) for n in NOISE], 'Noise', r'100-seed replication: mean difference in graded NDCG@10 and 95\% $t$ interval for all 24 cells.', ALL)
+big('synthetic_extended_B.json', [('middle', 'middle'), ('prior', 'prior'), ('classnoise', 'class noise'), ('meldlike', 'MELD-like')], 'Variant',
+    r'Generator variants (100 seeds): mean difference in graded NDCG@10 and 95\% $t$ interval for all 32 cells.', ALL)
+
+# ------------------------------------------------------------------ S9 MELD uncertainty
+bt = json.load(open(RES / 'meld_cluster_bootstrap.json'))['rows']
+w(r'\section{Sampling Uncertainty of the MELD Effects}' + '\n')
+w(r'Tables~S26 and S27 give percentile intervals from 10,000 bootstrap resamples of whole dialogues (278 test and 114 development dialogues contain at least one four-class utterance). '
+  r'Labels, temperatures and thresholds are held fixed. $\Delta$EU uses the default mood-congruence utility ($\delta=\gamma=0.5$, $\rho=0.25$, $\kappa=0.5$); $\delta^{\ast}$ is the break-even utility of Neutral music at $\kappa=0.5$ and can fall outside $[0,1]$. Exploratory analysis.' + '\n')
+pm = lambda x, c, d=3: f'{num(x, d)} {ci(*c, d)}' + (r'$^{\ast}$' if c[0] > 0 or c[1] < 0 else '')
+nostar = lambda x, c: f'{num(x, 2)} {ci(*c, 2)}'
+def unc(rows, caption, withrule, extra=None):
+    w(r'\begin{longtable}{l' + ('l' if withrule else '') + 'r' + ('rrr' if extra else '') + 'lll}')
+    w(r'\caption{' + caption + r'}\\')
+    hdr = r'\toprule Split & ' + ('Rule & ' if withrule else '') + r'$\tau$ & ' + (r'$\pi_L$ & Corr.$|L$ & Neut.$|L$ & ' if extra else '') + r'$\Delta$Acc [95\% interval] & $\Delta$EU [95\% interval] & $\delta^{\ast}$ [95\% interval] \\ \midrule'
+    w(hdr + r' \endfirsthead'); w(hdr + r' \endhead'); w(r'\bottomrule \endfoot')
+    prev = None
+    for r in rows:
+        g = (r['split'], r['rule'])
+        if prev is not None and g != prev:
+            w(r'\midrule')
+        lead = ('test' if r['split'] == 'test' else 'development') + ((' & ' + r['rule']) if withrule else '') if g != prev else (' & ' if withrule else '')
+        prev = g
+        mid = ''
+        if extra:
+            z = next(q for q in extra if q['split'] == r['split'] and abs(q['threshold'] - r['threshold']) < 1e-9)
+            assert abs(z['delta_acc'] - r['delta_acc']) < 1e-12
+            mid = f'{num(z["low_share"])} & {num(z["p_correct_low"])} & {num(z["p_neutral_low"])} & '
+        w(f'{lead} & {r["threshold"]:.2f} & {mid}{pm(r["delta_acc"], r["acc_ci"])} & {pm(r["delta_eu"], r["eu_ci"])} & {nostar(r["breakeven"], r["breakeven_ci"])}' + r' \\')
+    w(r'\end{longtable}')
+w(r'{\small')
+unc([r for r in bt if r['recognizer'] == 'released'], r'Released MELD checkpoints: change in accuracy and expected utility from relabeling, and break-even utility, with dialogue-bootstrap intervals.', True)
+w('}')
+w(r'{\footnotesize\setlength{\tabcolsep}{3.5pt}')
+unc([r for r in bt if r['recognizer'] == 'RoBERTa'], r'RoBERTa recognizer (text-only): terms of the substitution identity and effects of relabeling at all thresholds, with dialogue-bootstrap intervals.', False,
+    json.load(open(RES / 'roberta_analysis.json'))['condition'])
+w('}')
 
 w(r'\end{document}')
 (OUT / 'Supplementary_S1.tex').write_text('\n'.join(tex) + '\n')
