@@ -3,7 +3,7 @@
 Each step runs in a temporary copy of the repository with its output deleted first, so nothing
 is read from the saved file it is compared with, and the saved results here are never changed.
 
-    python reproduce.py synthetic      # all synthetic experiments; no external data (about 8 min)
+    python reproduce.py synthetic      # all synthetic experiments; no external data (about 10 min)
     python reproduce.py analyses       # MELD and synthetic analyses from the saved prediction files (about 2 min)
     python reproduce.py meld --meld-dir DIR --label-pickle F --text-features F
                              --speech-features F --text-weights F --speech-weights F

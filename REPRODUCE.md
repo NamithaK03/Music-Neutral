@@ -29,11 +29,11 @@ Floating-point values are compared with a relative tolerance of 1e-9. The run ti
 
 | Stage | Command | External data | Time on a laptop |
 |---|---|---|---|
-| Synthetic experiments (stage 3) | `python reproduce.py synthetic` | none | about 8 min |
+| Synthetic experiments (stage 3) | `python reproduce.py synthetic` | none | about 10 min |
 | MELD and synthetic analyses (stage 2) | `python reproduce.py analyses` | none (uses the saved prediction files) | about 2 min |
 | MELD released-checkpoint predictions (stage 1) | `python reproduce.py meld --meld-dir ... --label-pickle ... --text-features ... --speech-features ... --text-weights ... --speech-weights ...` | MELD CSV files and released features and weights | about 1 min |
 
-On Python 3.13 with NumPy 2.5, every comparison passes:
+In a new virtual environment set up with the commands above (Python 3.13, NumPy 2.6), all 28 unit tests and `verify_results.py` pass, every table, figure and supplement script runs, and every comparison passes:
 
 - **Bit for bit:** the generator variants match exactly.
 - **Within floating-point rounding:** the main controlled experiment (largest relative difference 2.2e-16) and the 100-seed replication (1.1e-15) differ only in the last bits. NumPy 2.x sums some arrays in a different order from the NumPy 1.26.4 used for the original runs.
@@ -63,7 +63,7 @@ Code: `sonar/meld_checkpoints.py`.
 - **Training.** None in this repository. The MELD authors trained the text and audio models on the MELD training split and released them. We use them as published.
 - **Testing.** For every utterance in train, dev and test, the script reads the released utterance-level hidden states. It applies the released output layers to them, in NumPy (`_predict_text`, `_predict_speech`), to obtain seven-class probabilities. It then maps those to four classes (happy, sad, angry, neutral).
 - **Calibration.** A temperature for each branch is chosen on dev by minimizing the negative log-likelihood over a grid (`sonar/meld.py`, `_fit_temperature`), then applied unchanged to test.
-- **Outputs.** A predictions CSV with one row per utterance, and a JSON file with metrics and the SHA-256 hash of every input file. `reproduce.py meld` checks those hashes before running.
+- **Outputs.** A predictions CSV with one row per utterance, and a JSON file with metrics, the MELD repository commit, and the SHA-256 hashes of the released model, hidden-state and label files. `reproduce.py meld` checks those hashes before running.
 
 The MELD CSV files are at https://github.com/declare-lab/MELD. The features and weights come from the "MELD features and models" archive linked from that repository. The repository commit used is recorded in the JSON file (`dataset_source_revision`). Both saved prediction files contain every dev and test utterance, and all 3,719 labels and episode IDs match the official CSV files.
 
@@ -121,7 +121,7 @@ python make_extended_tables.py
 python make_supplement.py           # Supplementary Materials S1 -> supplement/
 ```
 
-Every number in the results tables is written by these scripts from `results/`; none is typed by hand.
+The data rows of the result tables (MELD composition and substitution condition, synthetic condition, policy contrasts, and the extended tables) and all supplementary tables are written by these scripts from `results/`.
 
 ## Studies that need other data
 

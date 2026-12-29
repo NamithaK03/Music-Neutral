@@ -2,7 +2,7 @@
 
 Why: the released EmoBERTa checkpoints (tae898/emoberta-*) were trained on MELD and IEMOCAP without
 a documented split, and on MELD test they reach a seven-class weighted F1 of about 0.80, against 0.635
-published for the same no-context setting. They have very likely seen the evaluation data, so they
+published for the same no-context setting. They may have seen the evaluation data, so they
 cannot be used for a held-out analysis. This script reproduces the no-context EmoBERTa recipe
 (RoBERTa, single utterance) with training data restricted to MELD train.
 
