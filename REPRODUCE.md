@@ -36,7 +36,7 @@ Floating-point values are compared with a relative tolerance of 1e-9. The run ti
 In a new virtual environment set up with the commands above (Python 3.13, NumPy 2.6), all 28 unit tests and `verify_results.py` pass, every table, figure and supplement script runs, and every comparison passes:
 
 - **Bit for bit:** the generator variants match exactly.
-- **Within floating-point rounding:** the main controlled experiment (largest relative difference 2.2e-16) and the 100-seed replication (1.1e-15) differ only in the last bits. NumPy 2.x sums some arrays in a different order from the NumPy 1.26.4 used for the original runs.
+- **Within floating-point rounding:** the main controlled experiment and the 100-seed replication differ only in the last bits (largest relative differences 2.2e-16 and 1.1e-15 when checked with NumPy 2.5), far below the comparison tolerance. NumPy 2.x sums some arrays in a different order from the NumPy 1.26.4 used for the original runs.
 
 ## Stage 1. Recognizers: training and testing
 
