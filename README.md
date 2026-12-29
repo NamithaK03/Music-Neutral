@@ -11,6 +11,8 @@ The study asks one question: when does substituting Neutral for an uncertain emo
 
 It also includes component checks on DEAM (track affect from audio) and HetRec Last.fm (artist ranking).
 
+**Reproducing the results.** [`REPRODUCE.md`](REPRODUCE.md) explains the code structure, where models are trained and tested, and which script produces each saved result. `python reproduce.py all` re-runs every experiment that needs no external data in a temporary copy and checks the new outputs against `results/`.
+
 ## Repository layout
 
 ```
@@ -37,6 +39,9 @@ demo/                     Demonstration script and its recording (Video S1)
 EXTENDED_ANALYSES.md      Scripts, outputs and commands of the extended analyses
 verify_results.py
                           Read-only integrity checks on saved results and archive hashes
+REPRODUCE.md, reproduce.py
+                          Code structure, training and testing steps; re-runs the experiments
+                          and compares the new outputs with the saved results
 ```
 
 ## Installation
