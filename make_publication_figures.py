@@ -331,7 +331,7 @@ def simple_bars(name, values, sds, names, ylabels):
 
 
 def simulation():
-    d = R('tuned_rerun.json')['held_out_test']
+    d = R('tuned_simulation.json')['held_out_test']
     keys = ['hybrid_linucb_paper_defaults', 'hybrid_linucb_tuned', 'hybrid_no_bandit_same_weights']
     simple_bars('simulation_comparison', [[d[k][m]['mean'] for k in keys] for m in ('ndcg_at_10', 'skip_rate')],
                 [[d[k][m]['std'] for k in keys] for m in ('ndcg_at_10', 'skip_rate')],
@@ -339,7 +339,7 @@ def simulation():
 
 
 def lastfm():
-    d = R('lastfm_rerun.json')['aggregate_metrics_macro_averaged_by_user']
+    d = R('lastfm_evaluation.json')['aggregate_metrics_macro_averaged_by_user']
     keys = ['popularity', 'tag_content', 'item_item']
     simple_bars('lastfm_comparison', [[d[k][m]['mean'] for k in keys] for m in ('ndcg_at_10', 'recall_at_10')],
                 [[d[k][m]['std'] for k in keys] for m in ('ndcg_at_10', 'recall_at_10')],

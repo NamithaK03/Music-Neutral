@@ -28,7 +28,6 @@ protocol_archive/         Protocols and sources archived before execution, with
                           the frozen amendment (commit d53bc1d1) is kept as
                           frozen_amendment_1_git_history.bundle
 *_PROTOCOL*.md            Study protocols (hashed; do not edit)
-*_RESULTS.md              Readable result reports generated from results/
 make_paper_tables.py      Writes LaTeX table rows to tables/ from results/
 make_supplement.py        Writes the Supplementary Materials (Tables S1-S27) to supplement/ from results/
 make_publication_figures.py
@@ -36,7 +35,6 @@ make_publication_figures.py
 make_extended_figures.py, make_extended_tables.py
                           Figures and table rows of the extended analyses
 demo/                     Demonstration script and its recording (Video S1)
-EXTENDED_ANALYSES.md      Scripts, outputs and commands of the extended analyses
 verify_results.py
                           Read-only integrity checks on saved results and archive hashes
 REPRODUCE.md, reproduce.py
@@ -87,7 +85,7 @@ python experiments/meld_cluster_bootstrap.py           # dialogue-bootstrap inte
 python make_supplement.py
 python make_extended_figures.py
 python make_extended_tables.py
-python report_controlled_v2.py                         # regenerates CONTROLLED_V2_RESULTS.md and CSVs
+python report_controlled_v2.py                         # regenerates the contrast CSVs and a readable report
 ```
 
 These scripts read only `results/`. Tables and figures are not stored in the repository; the two generator scripts create `tables/` and `figures/` when run. The MELD analysis uses `results/meld_checkpoint_predictions.csv`, which holds temperature-scaled four-class probabilities from the released checkpoints.
